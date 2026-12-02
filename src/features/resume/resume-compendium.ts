@@ -259,6 +259,28 @@ export const resumeCompendium: ResumeCompendium = {
   
   projects: [
     {
+      id: "proj6",
+      name: "Unwrap",
+      description: "Zero-knowledge Secret Santa app, REST API, and dual MCP server built in Rust on Cloudflare Workers + D1",
+      longDescription: "Built a privacy-first gift exchange platform in Rust (Wasm) on Cloudflare Workers and D1 featuring client-side P-256 ECIES encryption, WebAuthn ES256 passkeys with PRF key wrapping, unlinkable two-way encrypted chat, pluggable cycle/derangement matching with exclusions, and both Remote and Local zero-knowledge MCP servers.",
+      technologies: ["Rust", "Cloudflare Workers", "Cloudflare D1", "WebAuthn", "WebCrypto", "TypeScript", "MCP", "Terraform"],
+      role: "Creator & Full-Stack Engineer",
+      startDate: "2026-12",
+      url: "https://secret-santa.y4glory.com",
+      github: "https://github.com/Amrithnath/Unwrap",
+      demo: "https://secret-santa.y4glory.com",
+      type: "personal",
+      status: "completed",
+      highlights: [
+        "Zero-knowledge P-256 ECIES assignments with fixed-length padding and shuffled SQLite inserts",
+        "Pure-Rust ES256 WebAuthn Passkeys with PRF hardware-backed key wrapping",
+        "Unlinkable two-way encrypted anonymous chat and per-game reveal commitments",
+        "Versioned REST API + OpenAPI 3.1, Remote Streamable HTTP MCP, and Local Rust stdio MCP",
+        "Codified Cloudflare D1, Custom Domain, and DNS infrastructure with Terraform"
+      ],
+      teamSize: 1
+    },
+    {
       id: "proj1",
       name: "Personal Website",
       description: "Fast and optimized personal portfolio website built with Astro framework",
