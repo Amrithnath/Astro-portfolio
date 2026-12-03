@@ -17,3 +17,6 @@ migrations_dir = "migrations"
 ALLOWED_ORIGINS = "https://amrithnath.dev,https://portfolio-e0a.pages.dev,http://localhost:4321"
 # New counters are only created for paths that return 200 from this site.
 SITE_URL = "https://amrithnath.dev"
+
+[observability]
+enabled = true
