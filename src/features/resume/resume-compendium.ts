@@ -276,7 +276,33 @@ export const resumeCompendium: ResumeCompendium = {
         "Pure-Rust ES256 WebAuthn Passkeys with PRF hardware-backed key wrapping",
         "Unlinkable two-way encrypted anonymous chat and per-game reveal commitments",
         "Versioned REST API + OpenAPI 3.1, Remote Streamable HTTP MCP, and Local Rust stdio MCP",
+        "Consensus-based passphrase recovery with participant quorum and real-admin veto",
+        "Admin one-time participant reset links, self-service PIN rotation, and 30d/60d retention",
+        "Cloudflare Workers Observability and feature flags for rollout and operations",
         "Codified Cloudflare D1, Custom Domain, and DNS infrastructure with Terraform"
+      ],
+      teamSize: 1
+    },
+    {
+      id: "proj7",
+      name: "SplitHelper",
+      description: "Zero-knowledge, local-first expense and budgeting PWA for groups, events, pairs, and personal spending",
+      longDescription: "Built an end-to-end encrypted expense platform using Ed25519 identities, X25519 key agreement, and AES-256-GCM with AAD. React + Mantine with Dexie/IndexedDB provide a durable offline PWA, while Cloudflare Workers, Durable Objects, D1, and R2 operate as an opaque encrypted relay.",
+      technologies: ["TypeScript", "React", "Mantine", "Dexie", "Cloudflare Workers", "Durable Objects", "Cloudflare R2", "Cloudflare D1", "WebCrypto", "WebAuthn", "MCP"],
+      role: "Creator & Full-Stack Engineer",
+      startDate: "2026-12",
+      url: "https://split.y4glory.com",
+      github: "https://github.com/Amrithnath/splitnhow",
+      demo: "https://split.y4glory.com",
+      type: "personal",
+      status: "in-progress",
+      highlights: [
+        "Ed25519/X25519 identities and AES-256-GCM E2EE with authenticated additional data",
+        "Local-first React + Mantine PWA backed by Dexie/IndexedDB and a durable sync outbox",
+        "Vote-gated debt simplification with stale-proposal invalidation",
+        "Ephemeral client-encrypted R2 attachments with 7d/30d/90d TTL and EventClosed purge",
+        "Personal budgets and spend calendar alongside group, event, and 1:1 ledgers",
+        "Local E2EE MCP, CLI, and authenticated 127.0.0.1 HTTP API"
       ],
       teamSize: 1
     },
@@ -637,6 +663,6 @@ export const resumeCompendium: ResumeCompendium = {
   ],
   
   defaultTemplate: "standard",
-  lastUpdated: "2024-12-15",
+  lastUpdated: "2026-12-03",
   version: "1.0.0"
 };

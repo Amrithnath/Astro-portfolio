@@ -35,6 +35,10 @@ tags:
 - **Pluggable Matching Algorithms:** Supports both **Single Cycle** (Hamiltonian cycle) and **Random Derangement** (multi-cycle of 3+) with pre-draw exclusions, audited redraws, and idempotent mutations.
 - **Passwordless WebAuthn Passkeys:** Pure-Rust ES256 verification with WebAuthn PRF hardware-backed private key wrapping for 1-tap biometric sign-in and match decryption.
 - **AI Agent & API Ready:** Versioned REST API (`/api/v1/*` + OpenAPI 3.1), hosted Remote Streamable HTTP MCP server (`/mcp`), and a native Rust local zero-knowledge stdio MCP binary (`santa-mcp`).
+- **Consensus Passphrase Recovery:** Participant quorum polls can recover organizer access, while the real admin retains veto power.
+- **Secure Participant Recovery:** Admin-initiated one-time reset links pair with self-service PIN rotation.
+- **Hardened Retention:** 30-day and 60-day data-retention policies automatically reduce retained game and account data.
+- **Operational Controls:** Cloudflare Workers Observability and feature flags provide runtime visibility and controlled rollouts.
 
 ## Screenshots
 

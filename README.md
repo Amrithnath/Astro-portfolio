@@ -440,6 +440,12 @@ Blog posts and projects can show `views: 123` under the description. The count c
 - The site renders the counter only when `PUBLIC_VIEWS_URL` is set at build time. Otherwise there
   is no markup, script or request.
 
+- `GET /views/summary` is a Bearer-protected aggregate endpoint for the unified `y4glory.com`
+  Analytics Hub. Configure the Worker secret `VIEWS_ADMIN_TOKEN` and send it as
+  `Authorization: Bearer <VIEWS_ADMIN_TOKEN>`.
+- Worker telemetry is available through Cloudflare Workers Observability for diagnosing request,
+  latency, and error behavior across the views service.
+
 **One-time setup**
 
 1. Create the database: `npx wrangler d1 create portfolio-views`, and note its `database_id`.
@@ -453,6 +459,12 @@ Blog posts and projects can show `views: 123` under the description. The count c
 
 The CSP already allows `https://views.amrithnath.dev` in `connect-src`. To use another host,
 update `public/_headers` (then `pnpm sync:headers`), `wrangler.toml` and `VIEWS_URL`.
+
+### Related Projects (`y4glory.com`)
+
+- **Unwrap** — [secret-santa.y4glory.com](https://secret-santa.y4glory.com/)
+- **SplitHelper** — [split.y4glory.com](https://split.y4glory.com/)
+- **Analytics Hub** — [y4glory.com](https://y4glory.com/)
 
 ## Search and AI discovery
 
