@@ -1,0 +1,36 @@
+---
+import BaseLayout from '../../../shared/layouts/BaseLayout.astro';
+import Prompt from '../../../shared/ui/Prompt.astro';
+import Card from '../../../shared/ui/Card.astro';
+import PhotoNav from '../../../features/photos/PhotoNav.astro';
+import { getPhotos } from '../../../features/content/content';
+import { placeIndex } from '../../../features/photos/photos';
+import { geocoderAttribution } from '../../../features/photos/geo';
+const entries = placeIndex(await getPhotos());
+---
+
+<BaseLayout
+  title="Photography places"
+  description="Browse photographs by places."
+  currentPage="/photography/places"
+>
+  <h1>Photography places</h1><PhotoNav />
+  <p><a href="/photography/map/">View the places map</a></p>
+  <Prompt command="ls ~/photography/places" />
+  {
+    entries.length ? (
+      <ul role="list">
+        {entries.map((entry) => (
+          <li>
+            <Card href={'/photography/places/' + entry.slug + '/'}>
+              {entry.name} ({entry.count})
+            </Card>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p>No places added yet.</p>
+    )
+  }
+  {entries.length > 0 && <p class="attribution"><small>{geocoderAttribution}</small></p>}
+</BaseLayout>

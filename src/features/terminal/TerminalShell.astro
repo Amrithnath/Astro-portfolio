@@ -1,0 +1,47 @@
+---
+// Shared shell for the homepage and every interior page: window chrome, tabs, status bar, footer.
+import TerminalWindow from '../../shared/ui/TerminalWindow.astro';
+import TerminalNav from './TerminalNav.astro';
+import TerminalFooter from './TerminalFooter.astro';
+import SidePanes from './SidePanes.astro';
+import type { PaneContext } from './panes';
+import ThemeSwitcher from '../theme/ThemeSwitcher.astro';
+import { isIndexablePath } from '../seo/seo';
+
+export interface Props {
+  currentPage?: string;
+  /** Pages with their own live input (e.g. the resume CLI) hide the decorative footer cursor. */
+  footerCursor?: boolean;
+  /** Show the decorative "Thanks for visiting" sign-off above the site footer. */
+  signoff?: boolean;
+  /** Page title/description and optional context for the wide-screen side panes. */
+  title?: string;
+  description?: string;
+  panes?: PaneContext;
+}
+
+const { currentPage = '/', footerCursor = true, signoff = false, title, description, panes } = Astro.props;
+---
+
+<a class="skip-link" href="#main-content">Skip to main content</a>
+<TerminalWindow>
+  <TerminalNav slot="tabs" currentPage={currentPage} />
+  <div class="terminal-status" slot="status">
+    <div class="status-left">
+      <span class="branch">📁 ~/portfolio</span>
+      <span class="git-branch">git:(main)</span>
+      <span class="status-indicator">✓</span>
+    </div>
+    <div class="status-right">
+      <ThemeSwitcher />
+    </div>
+  </div>
+  <main
+    id="main-content"
+    tabindex="-1"
+    data-pagefind-body={isIndexablePath(Astro.url.pathname) || undefined}
+    data-pagefind-ignore={!isIndexablePath(Astro.url.pathname) || undefined}
+  ><slot /></main>
+  <SidePanes slot="panes" currentPage={currentPage} title={title} description={description} panes={panes} />
+</TerminalWindow>
+<TerminalFooter showCursor={footerCursor} signoff={signoff} />

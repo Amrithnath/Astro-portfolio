@@ -1,0 +1,6 @@
+---
+import ArticleLayout from './ArticleLayout.astro';
+const { content, headings } = Astro.props;
+---
+
+<ArticleLayout content={content} headings={headings} schemaType="BlogPosting"><slot /></ArticleLayout>

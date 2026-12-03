@@ -1,30 +1,58 @@
 ---
-import MainHead from '../components/MainHead.astro';
-import Footer from '../components/Footer.astro';
-import Nav from '../components/Nav.astro';
-import ThemeSwitch from '../components/ThemeSwitch.astro';
-import { ViewTransitions } from "astro:transitions";
+import BaseLayout from '../shared/layouts/BaseLayout.astro';
+import Prompt from '../shared/ui/Prompt.astro';
+import Card from '../shared/ui/Card.astro';
+import { resumeCompendium } from '../features/resume/resume-compendium';
 
+const contact = resumeCompendium.contact;
+const channels = [
+  {
+    label: 'email',
+    value: contact.email,
+    href: `mailto:${contact.email}`,
+  },
+  {
+    label: 'linkedin',
+    value: contact.linkedin || 'linkedin.com/in/amrithnath',
+    href: `https://${contact.linkedin || 'linkedin.com/in/amrithnath'}`,
+  },
+  {
+    label: 'github',
+    value: contact.github || 'github.com/Amrithnath',
+    href: `https://${contact.github || 'github.com/Amrithnath'}`,
+  },
+  {
+    label: 'website',
+    value: contact.website || 'amrithnath.dev',
+    href: `https://${contact.website || 'amrithnath.dev'}`,
+  },
+];
 ---
 
-<html lang="en">
-	<head>
-		<ThemeSwitch/>
-		<MainHead title="Contact | Amrithnath Vijayakumar" description="Contact Amrithnath Vijayakumar" />
-		<style>
-			.wrapper {
-				margin-top: 2em;
-				margin-bottom: 2em;
-			}
-		</style>
-		<ViewTransitions />
-	</head>
-	<body>
-		<Nav />
-		<div class="wrapper">
-			<h1>Contact</h1>
-			<p>Contact information coming soon...</p>
-		</div>
-		<Footer />
-	</body>
-</html>
+<BaseLayout
+  title={`Contact | ${contact.name}`}
+  description={`Reach ${contact.name} through email or social links.`}
+  currentPage="/contact"
+  panes={{ seeAlso: [{ href: '/about', label: 'about(1)' }, { href: '/resume', label: 'resume(1)' }] }}
+>
+  <h1 class="visually-hidden">Contact</h1>
+  <div class="command-output">Open channels for project work, collaborations, or just saying hi.</div>
+
+  <Prompt command="cat contact.json" />
+  <div class="output">
+    <div class="card-grid">
+      {channels.map((channel) => (
+        <Card href={channel.href} target="_blank" rel="noreferrer">
+          <span class="card-label">{channel.label}</span>
+          <strong class="card-title">{channel.value}</strong>
+        </Card>
+      ))}
+    </div>
+  </div>
+
+  <Prompt command="echo contact.ready" />
+  <div class="output">
+    <div class="command-output">Let’s build something solid.</div>
+  </div>
+
+</BaseLayout>

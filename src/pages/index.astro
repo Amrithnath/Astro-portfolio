@@ -1,83 +1,126 @@
 ---
+import { getProjectPreviews } from '../features/content/content';
+import { defaultTheme } from '../features/theme';
 // Component Imports
-import MainHead from '../components/MainHead.astro';
-import ThemeProvider from '../components/ThemeProvider.astro';
-// import ThemeSwitcher from '../components/ThemeSwitcher.astro';
-import TerminalView from '../components/TerminalView.astro';
-import ProfessionalView from '../components/ProfessionalView.astro';
-import PersonalView from '../components/PersonalView.astro';
-import {ViewTransitions} from "astro:transitions"
-import { Image } from "astro:assets"
-import heroImage from  "../assets/hero.jpg"
-import heroImage2 from "../assets/hero-2.jpg"
-import { getImage } from "astro:assets";
-import myBackground from "../assets/mesh-gradient.jpg"
-const optimizedBackground = await getImage({src: myBackground, format: 'avif'})
+import BaseHead from '../shared/components/BaseHead.astro';
+import TerminalShell from '../features/terminal/TerminalShell.astro';
+import ProfileSummary from '../features/resume/ProfileSummary.astro';
+import { profile } from '../features/seo/seo';
+import TerminalView from '../features/terminal/TerminalView.astro';
+// Dynamic data service
+import { generateSeededLandingData } from '../features/resume/landing-data-service';
 
-// Data Fetching: List all Markdown posts in the repo.
-const projects = await Astro.glob('./project/**/*.md');
+// Load published project collection entries.
+const projects = await getProjectPreviews();
 
-// Portfolio data that can be passed to all themes
+// Generate dynamic data from resume compendium
+const dynamicData = generateSeededLandingData();
+
+// Combine projects with dynamic project data
+const allProjects = [
+  ...projects,
+  ...dynamicData.projects.map(project => ({
+    frontmatter: {
+      title: project.name,
+      description: project.description,
+      tags: project.technologies,
+      demo: project.demo,
+      github: project.github,
+      type: project.type,
+      status: project.status
+    },
+    url: project.url || project.github || '/projects/',
+    title: project.name
+  }))
+];
+
+// Portfolio data with dynamic content
 const portfolioData = {
-  title: "Amrithnath Vijayakumar",
-  description: "Full-stack developer, gamer, and photographer",
-  projects: projects,
-  skills: ["React", "Node.js", "Python", "TypeScript", "Astro"],
-  contact: {
-    email: "hello@amrithnath.com",
-    github: "github.com/amrithnath", 
-    linkedin: "linkedin.com/in/amrithnath"
-  }
+  title: dynamicData.name,
+  description: dynamicData.description,
+  projects: allProjects,
+  skills: dynamicData.skills,
+  techStack: dynamicData.techStack,
+  contact: dynamicData.contact,
+  achievements: dynamicData.achievements,
+  interests: dynamicData.interests,
+  stats: dynamicData.stats,
+  terminal: dynamicData.terminal,
+  currentRole: dynamicData.currentRole
 };
 
-// CSS Imports
-import '../styles/theme-transitions.css';
-import '../styles/terminal-theme.css';
-import '../styles/professional-theme.css';
-import '../styles/personal-theme.css';
 ---
 
-<html lang="en">
+<!DOCTYPE html>
+<html lang="en" data-theme={defaultTheme}>
 	<head>
-		<meta charset="UTF-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <meta name="description" content="Amrith's portfolio landing page">
-        <ThemeProvider />
-		<MainHead
-			title="Amrithnath Vijayakumar - Website"
-			description="Amrith: Developer, Gamer, and all around cool person..."
-		/>
-		<ViewTransitions/>
+    <BaseHead
+      title={`${profile.contact.name} - ${profile.contact.title}`}
+      description={profile.summary}
+    />
 	</head>
-	<body>
-		<!-- <ThemeSwitcher /> -->
-		
-		<!-- Terminal Theme -->
-		<TerminalView 
-			title={portfolioData.title}
-			description={portfolioData.description}
-			projects={portfolioData.projects}
-			skills={portfolioData.skills}
-			contact={portfolioData.contact}
-		/>
-		
-		<!-- Professional Theme -->
-		<ProfessionalView 
-			title={portfolioData.title}
-			description={portfolioData.description}
-			projects={portfolioData.projects}
-			contact={portfolioData.contact}
-		/>
-		
-		<!-- Personal Theme (Original) -->
-		<PersonalView 
-			title="Amrithnath V"
-			subtitle="The one and only site for"
-			description="Lover of dogs, cats, roadtrips, and planes."
-			projects={portfolioData.projects}
-			heroImage={heroImage}
-			heroImage2={heroImage2}
-			backgroundImage={optimizedBackground.src}
-		/>
+    <body>
+        <TerminalShell
+          currentPage="/"
+          signoff
+          title={profile.contact.name}
+          description={profile.summary}
+          panes={{
+            name: 'portfolio - Amrithnath Vijayakumar',
+            synopsis: 'portfolio.sh [about | projects | resume | blog]',
+            seeAlso: [{ href: '/about', label: 'about(1)' }, { href: '/projects', label: 'projects(1)' }, { href: '/resume', label: 'resume(1)' }, { href: '/blog/', label: 'blog(1)' }],
+          }}
+        >
+          <h1 class="visually-hidden">Amrithnath Vijayakumar</h1>
+		  <TerminalView 
+			  title={portfolioData.title}
+			  description={portfolioData.description}
+			  projects={portfolioData.projects}
+			  skills={portfolioData.skills}
+			  techStack={portfolioData.techStack}
+			  contact={portfolioData.contact}
+			  achievements={portfolioData.achievements}
+			  terminal={portfolioData.terminal}
+			  stats={portfolioData.stats}
+              renderMode="minimal"
+              suppressHeader={true}
+              suppressAbout={true}
+              suppressBanner={true}
+              showFinalCursor={false}
+          />
+          <ProfileSummary />
+        </TerminalShell>
+
+
+        <!-- Defer full terminal content until after load -->
+        <script>
+          function initHomepage() {
+            const container = document.querySelector<HTMLElement>('#main-content');
+            if (location.pathname !== '/' || !container || container.dataset.hydrated) return;
+            container.dataset.hydrated = 'true';
+            const hydrate = async () => {
+              if (!container.isConnected) return;
+              try {
+                const grid = container.querySelector('.nf-grid');
+                const symbols = ['#', '●', '■', '◆', '▣', '▤', '✶', '▓', '@', '%', '&'];
+                const seed = (performance.now() | 0) % symbols.length;
+                grid?.querySelectorAll('.px:not(.bg)').forEach((el, index) => {
+                  el.textContent = symbols[(seed + index * 3) % symbols.length];
+                });
+                const res = await fetch('/terminal-full/?suppressHeader=1&suppressAbout=1', { credentials: 'same-origin' });
+                if (!res.ok || !container.isConnected) return;
+                const wrapper = new DOMParser().parseFromString(await res.text(), 'text/html');
+                const fragment = wrapper.querySelector('[data-terminal-fragment]');
+                if (fragment && container.isConnected) container.appendChild(fragment);
+              } catch (error) {
+                console.warn('Deferred hydration failed', error);
+              }
+            };
+            // Avoid competing with the initial viewport, including on client-side returns home.
+            setTimeout(hydrate, 50);
+          }
+          if (document.readyState === 'complete') initHomepage();
+          else window.addEventListener('load', initHomepage, { once: true });
+        </script>
 	</body>
 </html>

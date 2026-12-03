@@ -1,0 +1,68 @@
+---
+import { getProjectPreviews } from '../features/content/content';
+import { defaultTheme } from '../features/theme';
+// Generates the deferred terminal content fragment for the homepage
+import TerminalView from '../features/terminal/TerminalView.astro';
+import BaseHead from '../shared/components/BaseHead.astro';
+import { generateSeededLandingData } from '../features/resume/landing-data-service';
+
+// Load published project collection entries.
+const projects = await getProjectPreviews();
+const dynamicData = generateSeededLandingData();
+
+const portfolioData = {
+  title: dynamicData.name,
+  description: dynamicData.description,
+  projects: [
+    ...projects,
+    ...dynamicData.projects.map(project => ({
+      frontmatter: {
+        title: project.name,
+        description: project.description,
+        tags: project.technologies,
+        demo: project.demo,
+        github: project.github,
+        type: project.type,
+        status: project.status,
+      },
+      url: project.url || project.github || '/projects/',
+      title: project.name,
+    }))
+  ],
+  skills: dynamicData.skills,
+  techStack: dynamicData.techStack,
+  contact: dynamicData.contact,
+  achievements: dynamicData.achievements,
+  interests: dynamicData.interests,
+  stats: dynamicData.stats,
+  terminal: dynamicData.terminal,
+  currentRole: dynamicData.currentRole,
+};
+
+Astro.response.headers.set('Content-Type', 'text/html; charset=utf-8');
+---
+<!DOCTYPE html>
+<html lang="en" data-theme={defaultTheme}>
+<head><BaseHead title="Terminal content" noindex /></head>
+<body>
+  <TerminalView
+    title={portfolioData.title}
+    description={portfolioData.description}
+    projects={portfolioData.projects}
+    skills={portfolioData.skills}
+    techStack={portfolioData.techStack}
+    contact={portfolioData.contact}
+    achievements={portfolioData.achievements}
+    terminal={portfolioData.terminal}
+    stats={portfolioData.stats}
+    fragmentOnly={true}
+    renderMode="full"
+    suppressHeader={true}
+    suppressAbout={true}
+    suppressBanner={true}
+    showFinalCursor={false}
+  />
+</body>
+</html>
+
+

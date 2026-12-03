@@ -1,0 +1,409 @@
+name: Portfolio Quality
+
+# Fail fast, fail all. The gates run in parallel: Conventions, CodeQL, Build and Node 24 start
+# together; E2E, Visual and Lighthouse start as soon as Build has uploaded dist/. A failing gate cancels the
+# whole run, and deploys only start once every gate has passed.
+# Release Please PRs and their merge commits only bump the version and changelog of code that
+# already passed every gate, so they skip straight to Build (push, for the deploy) or nothing (PR).
+# Changes (scripts/ci-changes.mjs) also skips the site gates for docs, Worker or other-workflow
+# changes, and CodeQL for docs-only changes. Unknown paths run everything.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '27 3 * * 1' # weekly CodeQL scan
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Changes
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    outputs:
+      release_only: ${{ steps.diff.outputs.release_only }}
+      site: ${{ steps.diff.outputs.site }}
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - id: diff
+        run: node scripts/ci-changes.mjs >> "$GITHUB_OUTPUT"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+
+  conventions:
+    name: Conventions
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.release_only != 'true'
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: read
+    steps:
+      # Sveltia CMS opens cms/* PRs with its own titles (e.g. "WIP: …"); their commits are still linted.
+      - name: PR title
+        if: ${{ !startsWith(github.head_ref, 'cms/') }}
+        uses: amannn/action-semantic-pull-request@v6
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            build
+            chore
+            ci
+            docs
+            feat
+            fix
+            perf
+            refactor
+            revert
+            security
+            style
+            test
+          subjectPattern: '^(?:✨|🐛|⚡|🔒|♻️?|📝|👷|📦|⬆️?|🔀|🔧|💄|✅|⏪|💥)\s+.+$'
+          subjectPatternError: 'Start the subject with an emoji, e.g. "✨ add a feature".'
+          ignoreLabels: 'autorelease: pending'
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # Install only commitlint (lockfile versions) on the image Node; a full install is slow on 1 CPU.
+      - name: Install commitlint
+        run: |
+          version() { grep -m1 -oE "$1@[0-9]+\\.[0-9]+\\.[0-9]+" pnpm-lock.yaml | cut -d@ -f3; }
+          npm install --silent --no-audit --no-fund --prefix "$RUNNER_TEMP/commitlint" \
+            "@commitlint/cli@$(version @commitlint/cli)" \
+            "@commitlint/config-conventional@$(version @commitlint/config-conventional)"
+      - name: Commit messages
+        env:
+          NODE_PATH: ${{ runner.temp }}/commitlint/node_modules
+        run: >-
+          "$RUNNER_TEMP/commitlint/node_modules/.bin/commitlint"
+          --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }}
+      - name: Cancel the run on failure
+        if: failure()
+        run: gh run cancel "$RUN_ID" --repo "$REPO"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
+
+  codeql:
+    name: CodeQL
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: write
+      contents: read
+      security-events: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: actions, javascript-typescript
+          build-mode: none
+      - uses: github/codeql-action/analyze@v4
+        with:
+          output: sarif-results
+          upload: never # GitHub default setup publishes alerts; this run only gates the pipeline
+      - name: Fail on findings
+        run: node scripts/check-codeql-sarif.mjs sarif-results
+      - name: Cancel the run on failure
+        if: failure()
+        run: gh run cancel "$RUN_ID" --repo "$REPO"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
+
+  build:
+    name: Build
+    needs: changes
+    # Release merges still build: the deploys ship the new version.
+    if: >-
+      github.event_name != 'schedule' &&
+      needs.changes.outputs.site == 'true' &&
+      (github.event_name == 'push' || needs.changes.outputs.release_only != 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --prod
+      - run: pnpm check
+      - name: Cache optimized images
+        uses: actions/cache@v6
+        with:
+          path: node_modules/.astro/assets
+          # Exact inputs only; never restore rendered HTML, dist, or the content store.
+          key: astro-images-v1-${{ runner.os }}-${{ runner.arch }}-node26-${{ hashFiles('.nvmrc', 'pnpm-lock.yaml', 'package.json', 'astro.config.mjs', 'src/**', 'public/**') }}
+          # Astro keys cached images by source content and transform, so stale entries are never served.
+          restore-keys: astro-images-v1-${{ runner.os }}-${{ runner.arch }}-node26-
+      - run: pnpm build
+        env:
+          PUBLIC_CF_BEACON_TOKEN: ${{ vars.CF_BEACON_TOKEN }}
+          PUBLIC_VIEWS_URL: ${{ vars.VIEWS_URL }}
+      - run: pnpm check:seo && pnpm check:theme && pnpm check:links && pnpm check:headers && pnpm check:photos
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          retention-days: 3
+      - name: Cancel the run on failure
+        if: failure()
+        run: gh run cancel "$RUN_ID" --repo "$REPO"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
+
+  node-24:
+    name: Node 24
+    needs: changes
+    if: >-
+      github.event_name != 'schedule' && needs.changes.outputs.site == 'true' &&
+      needs.changes.outputs.release_only != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm verify
+      - name: Cancel the run on failure
+        if: failure()
+        run: gh run cancel "$RUN_ID" --repo "$REPO"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
+
+  e2e:
+    name: E2E
+    needs: [changes, build]
+    if: needs.changes.outputs.site == 'true' && needs.changes.outputs.release_only != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      # ubuntu-latest ships Google Chrome with its dependencies; skip the slow Playwright download.
+      - run: pnpm test:e2e
+        env:
+          PLAYWRIGHT_CHANNEL: chrome
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+      - name: Cancel the run on failure
+        if: failure()
+        run: gh run cancel "$RUN_ID" --repo "$REPO"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
+
+  visual:
+    name: Visual regression
+    needs: [changes, build]
+    if: needs.changes.outputs.site == 'true' && needs.changes.outputs.release_only != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      # Match the Ubuntu/Chrome baseline-update workflow, not macOS or bundled Chromium.
+      - run: pnpm test:visual
+        env:
+          PLAYWRIGHT_CHANNEL: chrome
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-diffs
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+      - name: Cancel the run on failure
+        if: failure()
+        run: gh run cancel "$RUN_ID" --repo "$REPO"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
+
+  lighthouse:
+    name: Lighthouse (${{ matrix.profile }} ${{ matrix.shard }}/2)
+    needs: [changes, build]
+    if: needs.changes.outputs.site == 'true' && needs.changes.outputs.release_only != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: write
+      contents: read
+    strategy:
+      matrix:
+        profile: [mobile, desktop]
+        shard: [0, 1]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - run: pnpm lighthouse
+        env:
+          LIGHTHOUSE_DESKTOP: ${{ matrix.profile == 'desktop' && '1' || '0' }}
+          LIGHTHOUSE_SHARD: ${{ matrix.shard }}/2
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lighthouse-${{ matrix.profile }}-${{ matrix.shard }}
+          path: .lighthouseci/
+          include-hidden-files: true
+          if-no-files-found: ignore
+      - name: Cancel the run on failure
+        if: failure()
+        run: gh run cancel "$RUN_ID" --repo "$REPO"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
+
+  deploy-pages:
+    name: Deploy (GitHub Pages)
+    needs: [conventions, codeql, build, node-24, e2e, visual, lighthouse]
+    # Conventions (and gates for release-only changes) can be skipped, so require "no failures"
+    # rather than "all succeeded", plus a successful build for dist/.
+    if: ${{ !cancelled() && !failure() && needs.build.result == 'success' && github.event_name == 'push' }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+  # Cloudflare and Vercel deploy here, after all gates, instead of from their Git integrations.
+  # Cloudflare Pages is explicitly opt-in because its token may only be scoped for Workers.
+  deploy-cloudflare:
+    name: Deploy (Cloudflare)
+    needs: [conventions, codeql, build, node-24, e2e, visual, lighthouse]
+    if: ${{ !cancelled() && !failure() && needs.build.result == 'success' && vars.CLOUDFLARE_PAGES_CI_DEPLOY == 'true' }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'portfolio' }}
+      PAGES_BRANCH: ${{ github.head_ref || github.ref_name }}
+    steps:
+      - if: env.CLOUDFLARE_API_TOKEN == '' || env.CLOUDFLARE_ACCOUNT_ID == ''
+        run: |
+          echo "::error::Cloudflare Pages CI deploy requires CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID."
+          exit 1
+      - if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        run: >-
+          npx -y wrangler@4 pages deploy dist
+          --project-name="$PAGES_PROJECT"
+          --branch="$PAGES_BRANCH"
+
+  deploy-vercel:
+    name: Deploy (Vercel)
+    needs: [conventions, codeql, build, node-24, e2e, visual, lighthouse]
+    if: ${{ !cancelled() && !failure() && needs.build.result == 'success' }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - if: env.VERCEL_TOKEN == ''
+        run: echo "::notice::Vercel secrets not set; skipping."
+      - if: env.VERCEL_TOKEN != ''
+        uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: .vercel/output/static
+      - if: env.VERCEL_TOKEN != ''
+        run: |
+          echo '{"version":3}' > .vercel/output/config.json
+          npx -y vercel@latest deploy --prebuilt --token="$VERCEL_TOKEN" ${{ github.ref == 'refs/heads/main' && '--prod' || '' }}

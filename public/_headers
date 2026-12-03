@@ -1,0 +1,111 @@
+# Cloudflare Pages response headers (https://developers.cloudflare.com/pages/configuration/headers/).
+# GitHub Pages and GCS ignore this file; those deploy targets cannot set custom headers.
+#
+# CSP notes:
+# - The build injects this HTML-CSP template before every non-admin page's scripts, adding a
+#   shared SHA-256 allowlist of inline scripts. Do not put script-src or default-src in the
+#   response policy: policies intersect, so a header without these hashes would block inline JS.
+# - Header-only frame-ancestors and resource restrictions remain below on both deploy targets.
+# - style-src needs unsafe-inline for Shiki/other style attributes, Astro scoped style tags, and
+#   the resume print window (which inherits CSP). Script attributes are always forbidden.
+# - Scripts opt out of Rocket Loader with data-cfasync=false. Cache-Control: no-transform
+#   prevents email obfuscation and automatic beacon injection from changing the hashed HTML.
+#   Keep edge rewriting disabled; Analytics.astro owns the allowed explicit beacon.
+# HTML-CSP: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com HASHES; script-src-attr 'none'
+
+/*
+  Content-Security-Policy: style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https://photos.amrithnath.dev; media-src 'self'; connect-src 'self' https://cloudflareinsights.com https://views.amrithnath.dev https://api.websitecarbon.com; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  Cache-Control: no-transform
+  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: accelerometer=(), autoplay=(), browsing-topics=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), hid=(), magnetometer=(), microphone=(), midi=(), payment=(), publickey-credentials-get=(), serial=(), usb=(), xr-spatial-tracking=()
+  Cross-Origin-Opener-Policy: same-origin
+  X-Frame-Options: DENY
+
+# Archived: wedding upload page headers (see project-archive/README.md).
+# /wedding/*
+#   ! Content-Security-Policy
+#   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://ajax.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+
+# Sveltia CMS editor (self-hosted bundle). Needs the GitHub API, the sign-in Worker, blob: previews,
+# its jsDelivr font and unpkg add-ons. COOP must allow the sign-in popup to message back.
+/admin/*
+  ! Content-Security-Policy
+  ! Cross-Origin-Opener-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline'; font-src 'self' https://cdn.jsdelivr.net data:; img-src 'self' blob: data: https:; media-src 'self' blob:; frame-src blob:; worker-src 'self' blob:; manifest-src 'self' blob:; connect-src 'self' blob: data: https://api.github.com https://cms-auth.amrithnath.dev https://unpkg.com https://www.githubstatus.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  X-Robots-Tag: noindex, nofollow
+
+# Unlisted pages: deployed and reachable by URL, but kept out of search results.
+/photography
+  X-Robots-Tag: noindex, nofollow
+/photography/*
+  X-Robots-Tag: noindex, nofollow
+/now
+  X-Robots-Tag: noindex, nofollow
+/now/*
+  X-Robots-Tag: noindex, nofollow
+/uses
+  X-Robots-Tag: noindex, nofollow
+/uses/*
+  X-Robots-Tag: noindex, nofollow
+
+# Search uses only same-origin Pagefind assets; its meta CSP alone adds 'wasm-unsafe-eval'.
+/search
+  X-Robots-Tag: noindex, nofollow
+/search/*
+  X-Robots-Tag: noindex, nofollow
+
+# Privacy check: only this page may fetch the public browser release list (endoflife.date).
+# The build adds the same source to this page's meta CSP (scripts/csp.mjs).
+/privacy-check
+  ! Content-Security-Policy
+  Content-Security-Policy: style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https://photos.amrithnath.dev; media-src 'self'; connect-src 'self' https://endoflife.date https://cloudflareinsights.com https://views.amrithnath.dev https://api.websitecarbon.com; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+/privacy-check/*
+  ! Content-Security-Policy
+  Content-Security-Policy: style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https://photos.amrithnath.dev; media-src 'self'; connect-src 'self' https://endoflife.date https://cloudflareinsights.com https://views.amrithnath.dev https://api.websitecarbon.com; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+
+# Content-hashed build output: safe to cache forever.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The service worker must always be revalidated so deploys roll out promptly.
+/sw.js
+  Cache-Control: no-cache
+
+# Version metadata changes with each deployment and must not be cached indefinitely.
+/version.json
+  Cache-Control: no-cache, max-age=0, must-revalidate
+  Content-Type: application/json; charset=utf-8
+
+# HTML documents: always revalidate.
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/*/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+# Files fetched by crawlers and AI agents.
+/robots.txt
+  Content-Type: text/plain; charset=utf-8
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+/llms-full.txt
+  Content-Type: text/plain; charset=utf-8
+/*.md
+  Content-Type: text/markdown; charset=utf-8
+/rss.xml
+  Content-Type: application/rss+xml; charset=utf-8
+/sitemap*.xml
+  Content-Type: application/xml; charset=utf-8
+
+/manifest.json
+  Content-Type: application/manifest+json; charset=utf-8
+/favicon/site.webmanifest
+  Content-Type: application/manifest+json; charset=utf-8
+
+# Keep Pages preview deployments out of search indexes.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
