@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.9.0](https://github.com/Amrithnath/Astro-portfolio/compare/v2.8.1...v2.9.0) (2026-12-03)
+
+
+### ✨ Features
+
+* **projects:** add Unwrap project entry with screenshots ([ecade25](https://github.com/Amrithnath/Astro-portfolio/commit/ecade25c0183d50a050fc7e848fed89a48981799))
+* **views:** ✨ add /views/summary and worker observability ([d3327a2](https://github.com/Amrithnath/Astro-portfolio/commit/d3327a2144c77c7c8be027f993b9b1117d70dc9f))
+* **views:** ✨ add homepage counter ([#90](https://github.com/Amrithnath/Astro-portfolio/issues/90)) ([10d8c58](https://github.com/Amrithnath/Astro-portfolio/commit/10d8c58ca7a0718a21111930f791d401bf6f253c))
+
+
+### 📝 Documentation
+
+* **projects:** ✨ add SplitHelper and update Unwrap & README ([835259c](https://github.com/Amrithnath/Astro-portfolio/commit/835259c84ee2e7476bbbed851c46956e9d5fc5e9))
+
+
+### 📦 Build
+
+* 📦 bump the npm-all group with 5 updates ([#88](https://github.com/Amrithnath/Astro-portfolio/issues/88)) ([ee54935](https://github.com/Amrithnath/Astro-portfolio/commit/ee5493579ebbceeda24d1a8679fb5ed9f5111f4b))
+
 ## [2.8.1](https://github.com/Amrithnath/Astro-portfolio/compare/v2.8.0...v2.8.1) (2026-11-11)
 
 
