@@ -142,6 +142,11 @@ function buildAsciiGrid(name: string) {
   return { cells, totalCols: colOffset - LETTER_SPACING };
 }
 
+const toHref = (value?: string) => (!value ? undefined : /^https?:\/\//i.test(value) ? value : `https://${value}`);
+const githubHref = toHref(contact.github || 'https://github.com/Amrithnath');
+const linkedinHref = toHref(contact.linkedin || 'https://linkedin.com/in/amrithnath');
+const emailAddress = contact.email || 'hello@amrithnath.dev';
+
 const commandProps = {
   title,
   description,
@@ -177,12 +182,6 @@ const lastLogin = new Date().toLocaleDateString('en-US', {
 
     {renderMode === 'minimal' && (
       <>
-        <Prompt user="root" host="boot" path="/usr/bin" command="/sbin/init --system" />
-        <div class="output"><div class="command-output">[  OK  ] Started terminal environment.</div></div>
-
-        <Prompt user="root" host="boot" path="/usr/bin" command="login amrith" />
-        <div class="output"><div class="command-output">Welcome, amrith</div></div>
-
         <Prompt command="neofetch" />
         <div class="output">
           <div class="neofetch">
@@ -204,24 +203,31 @@ const lastLogin = new Date().toLocaleDateString('en-US', {
                 </div>
               );
             })()}
-            <div class="nf-name">TECHNOLOGIST</div>
-            <div class="nf-row"><span class="nf-key k-cyan">Role</span><span class="nf-sep">:</span><span class="nf-value v-cyan">Senior Engineer</span> <span class="nf-sep">•</span> <span class="nf-value v-purple">Platform Engineering</span></div>
+            <div class="nf-name">{title}</div>
+            <div class="nf-row"><span class="nf-key k-cyan">Role</span><span class="nf-sep">:</span><span class="nf-value v-cyan">Senior Engineer</span> <span class="nf-sep">•</span> <span class="nf-value v-purple">IBM / HashiCorp (HCP Core Platform)</span></div>
             <div class="nf-row"><span class="nf-key k-green">Focus</span><span class="nf-sep">:</span><span class="nf-value v-green">Go</span> <span class="nf-sep">•</span> <span class="nf-value v-blue">Platform Engineering</span> <span class="nf-sep">•</span> <span class="nf-value v-yellow">AWS</span> <span class="nf-sep">•</span> <span class="nf-value v-cyan">Dev Tooling</span></div>
             <div class="nf-row"><span class="nf-key k-magenta">About</span><span class="nf-sep">:</span><span class="nf-value v-fg">{description}</span></div>
+            <div class="nf-row">
+              <span class="nf-key k-cyan">Links</span><span class="nf-sep">:</span>
+              <a href={`mailto:${emailAddress}`}>Email</a> <span class="nf-sep">•</span>{' '}
+              <a href={githubHref} target="_blank" rel="noopener noreferrer">GitHub</a> <span class="nf-sep">•</span>{' '}
+              <a href={linkedinHref} target="_blank" rel="noopener noreferrer">LinkedIn</a> <span class="nf-sep">•</span>{' '}
+              <a href="/resume/">Resume</a> <span class="nf-sep">•</span>{' '}
+              <a href="/projects/">Projects</a>
+            </div>
           </div>
         </div>
 
         <Prompt command="uptime" />
         <div class="output"><div class="command-output">up {terminal.systemInfo?.uptime || '321 days'}, load {terminal.systemInfo?.load || '0.95 0.23 1.83'}</div></div>
 
-        <Prompt command="echo $TECH_STACK | tr ':' '\n'" />
+        <Prompt command={"echo $TECH_STACK | tr ':' '\\n'"} />
         <div class="output"><pre class="command-output">Go
 AWS
 Terraform
 Docker
 Kubernetes
 TypeScript</pre></div>
-        <Prompt />
       </>
     )}
 

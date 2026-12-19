@@ -206,7 +206,7 @@ const perfHelp: [string, string][] = [
           {group.meters.map(skill => (
             <li class="htop-row">
               <span class="htop-name">{skill.name}</span>
-              <span class="htop-bar" role="img" aria-label={`${skill.name}: ${skill.level}${skill.years ? `, ${skill.years} years` : ''}`}>[<span class:list={['htop-fill', `level-${skill.level}`]}>{bar(skill.percent)}</span>]{skill.years ? ` ${String(skill.years).padStart(2)}y` : ''}</span>
+              <span class="htop-bar" role="img" aria-label={`${skill.name}: ${skill.level}`}>[<span class:list={['htop-fill', `level-${skill.level}`]}>{bar(skill.percent)}</span>]</span>
             </li>
           ))}
         </ul>

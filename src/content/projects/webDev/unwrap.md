@@ -8,7 +8,7 @@ pubDate: 2026-12-02 00:00:00
 updatedDate: 2026-12-19 00:00:00
 img: /images/projects/unwrap.webp
 description: |
-  A zero-knowledge Secret Santa web app, REST API, and dual MCP server built in Rust on Cloudflare Workers and D1, featuring WebAuthn passkeys and end-to-end encrypted anonymous chat.
+  Zero-knowledge Secret Santa app, REST API, and dual MCP server in Rust on Cloudflare Workers + D1, with WebAuthn passkeys and encrypted chat.
 tech:
   - Rust
   - Cloudflare Workers
