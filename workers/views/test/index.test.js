@@ -6,7 +6,7 @@ const API = 'https://views.amrithnath.dev/views';
 const ORIGIN = 'https://amrithnath.dev';
 const PATH = '/blog/bluetooth-dystopia/';
 
-// Minimal in-memory D1 stand-in that understands the Worker's three statements.
+// Minimal in-memory D1 stand-in for the Worker's read, write, and summary statements.
 const createDb = (rows = {}) => {
   const data = new Map(Object.entries(rows));
   const queries = [];
@@ -32,6 +32,28 @@ const createDb = (rows = {}) => {
               return count === undefined ? null : column ? count : { count };
             },
           };
+        },
+        async first() {
+          queries.push({ sql, args: [] });
+          if (sql.includes('COALESCE(SUM(count)')) {
+            return {
+              total_views: [...data.values()].reduce((sum, count) => sum + count, 0),
+              tracked_pages: data.size,
+            };
+          }
+          throw new Error(`Unexpected SQL: ${sql}`);
+        },
+        async all() {
+          queries.push({ sql, args: [] });
+          if (sql.includes('ORDER BY count DESC, path ASC')) {
+            return {
+              results: [...data.entries()]
+                .map(([path, count]) => ({ path, count }))
+                .sort((left, right) => right.count - left.count || left.path.localeCompare(right.path))
+                .slice(0, 50),
+            };
+          }
+          throw new Error(`Unexpected SQL: ${sql}`);
         },
       };
     },
@@ -61,6 +83,15 @@ const post = (env, body, headers = {}) =>
     body: typeof body === 'string' ? body : JSON.stringify(body),
     headers: { 'Content-Type': 'application/json', ...headers },
   });
+
+const summary = (env, { method = 'GET', token } = {}) =>
+  worker.fetch(
+    new Request(`${API}/summary`, {
+      method,
+      headers: token === undefined ? {} : { Authorization: `Bearer ${token}` },
+    }),
+    env,
+  );
 
 afterEach(() => mock.restoreAll());
 
@@ -154,6 +185,60 @@ describe('origins', () => {
     assert.equal(response.status, 204);
     assert.equal(response.headers.get('Access-Control-Allow-Origin'), 'http://localhost:4321');
     assert.match(response.headers.get('Access-Control-Allow-Methods'), /POST/);
+  });
+});
+
+describe('GET /views/summary', () => {
+  const token = '0123456789abcdef';
+
+  it('returns 503 when the admin token is unset or too short', async () => {
+    for (const VIEWS_ADMIN_TOKEN of [undefined, '', 'too-short']) {
+      const response = await summary({ ...makeEnv(), VIEWS_ADMIN_TOKEN }, { token });
+      assert.equal(response.status, 503);
+      assert.deepEqual(await response.json(), { error: 'summary_not_configured' });
+    }
+  });
+
+  it('returns 401 when the Bearer token is missing or wrong', async () => {
+    const env = { ...makeEnv(), VIEWS_ADMIN_TOKEN: token };
+    assert.equal((await summary(env)).status, 401);
+    const response = await summary(env, { token: 'fedcba9876543210' });
+    assert.equal(response.status, 401);
+    assert.deepEqual(await response.json(), { error: 'unauthorized' });
+  });
+
+  it('returns 405 on POST', async () => {
+    const response = await summary(
+      { ...makeEnv(), VIEWS_ADMIN_TOKEN: token },
+      { method: 'POST', token },
+    );
+    assert.equal(response.status, 405);
+  });
+
+  it('returns aggregate counts and ordered top pages without an Origin', async () => {
+    const env = makeEnv(
+      createDb({
+        '/blog/zebra/': 2,
+        '/blog/alpha/': 10,
+        '/project/web/': 10,
+      }),
+    );
+    env.VIEWS_ADMIN_TOKEN = `  ${token}  `;
+
+    const response = await summary(env, { token });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('Access-Control-Allow-Origin'), null);
+    const body = await response.json();
+    assert.equal(body.app, 'astro-portfolio');
+    assert.equal(body.window_days, 30);
+    assert.deepEqual(body.totals, { total_views: 22, tracked_pages: 3 });
+    assert.deepEqual(body.breakdowns.top_pages, [
+      { path: '/blog/alpha/', count: 10 },
+      { path: '/project/web/', count: 10 },
+      { path: '/blog/zebra/', count: 2 },
+    ]);
+    assert.deepEqual(body.daily, []);
+    assert.match(body.generated_at_utc, /Z$/);
   });
 });
 

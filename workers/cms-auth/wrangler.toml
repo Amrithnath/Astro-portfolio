@@ -9,3 +9,6 @@ routes = [{ pattern = "cms-auth.amrithnath.dev", custom_domain = true }]
 [vars]
 # Exact hostnames allowed to receive tokens (comma-separated, https only, no wildcards).
 ALLOWED_DOMAINS = "amrithnath.dev"
+
+[observability]
+enabled = true

@@ -10,6 +10,18 @@ const MAX_BODY_BYTES = 512;
 const PATH_PATTERN = /^\/(?:blog|project)\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*\/$/;
 const ORIGIN_PATTERN = /^(?:https:\/\/[a-z0-9.-]+|http:\/\/(?:localhost|127\.0\.0\.1)(?::\d{1,5})?)$/;
 
+export const constantTimeEqual = (a, b) => {
+  const encoder = new TextEncoder();
+  const left = encoder.encode(a);
+  const right = encoder.encode(b);
+  const length = Math.max(left.length, right.length);
+  let difference = left.length ^ right.length;
+  for (let i = 0; i < length; i += 1) {
+    difference |= (left[i] ?? 0) ^ (right[i] ?? 0);
+  }
+  return difference === 0;
+};
+
 export const isValidPath = (path) =>
   typeof path === 'string' && path.length <= MAX_PATH_LENGTH && (path === '/' || PATH_PATTERN.test(path));
 
@@ -104,6 +116,48 @@ const readBody = async (request) => {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/views/summary') {
+      const token = typeof env.VIEWS_ADMIN_TOKEN === 'string' ? env.VIEWS_ADMIN_TOKEN.trim() : '';
+      if (token.length < 16) return json({ error: 'summary_not_configured' }, 503);
+
+      const authorization = request.headers.get('Authorization') ?? '';
+      if (!authorization.startsWith('Bearer ') || !constantTimeEqual(authorization.slice(7), token)) {
+        return json({ error: 'unauthorized' }, 401);
+      }
+      if (request.method !== 'GET') return json({ error: 'method_not_allowed' }, 405);
+      if (!env.DB) return json({ error: 'unavailable' }, 503);
+
+      try {
+        const totals = await env.DB.prepare(
+          'SELECT COALESCE(SUM(count), 0) AS total_views, COUNT(*) AS tracked_pages FROM views',
+        ).first();
+        const { results } = await env.DB.prepare(
+          'SELECT path, count FROM views ORDER BY count DESC, path ASC LIMIT 50',
+        ).all();
+
+        return json(
+          {
+            app: 'astro-portfolio',
+            generated_at_utc: new Date().toISOString(),
+            window_days: 30,
+            privacy_guarantee:
+              'Anonymous aggregate view counts only. No cookies, IPs, user agents, or referrers are stored.',
+            totals: {
+              total_views: Number(totals?.total_views ?? 0),
+              tracked_pages: Number(totals?.tracked_pages ?? 0),
+            },
+            breakdowns: {
+              top_pages: (results ?? []).map(({ path, count }) => ({ path, count: Number(count) })),
+            },
+            daily: [],
+          },
+          200,
+        );
+      } catch {
+        return json({ error: 'unavailable' }, 503);
+      }
+    }
+
     if (url.pathname !== '/views') return json({ error: 'not_found' }, 404);
 
     const origin = (request.headers.get('Origin') ?? '').toLowerCase();
