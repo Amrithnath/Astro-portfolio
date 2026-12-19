@@ -32,6 +32,12 @@ const {
   totalFiles,
   withIntro = false,
 } = Astro.props;
+
+const toHref = (value: string) => (/^https?:\/\//i.test(value) ? value : `https://${value}`);
+const emailValue = contact.email || 'hello@amrithnath.dev';
+const githubValue = contact.github || 'github.com/Amrithnath';
+const linkedinValue = contact.linkedin || 'linkedin.com/in/amrithnath';
+const websiteValue = contact.website || 'amrithnath.dev';
 ---
 
 <div data-terminal-fragment>
@@ -88,16 +94,11 @@ const {
   <Prompt command="cat contact.json" />
   <div class="output">
     <pre class="json-output" tabindex="0" role="region" aria-label="Contact JSON"><span class="json-brace">&#123;</span>
-  <span class="json-key">"email"</span>: <span class="json-string">"{contact.email || 'hello@amrithnath.dev'}"</span>,
-  <span class="json-key">"github"</span>: <span class="json-string">"{contact.github || 'github.com/amrithnath'}"</span>,
-  <span class="json-key">"linkedin"</span>: <span class="json-string">"{contact.linkedin || 'linkedin.com/in/amrithnath'}"</span>,
-  <span class="json-key">"website"</span>: <span class="json-string">"{contact.website || 'amrithnath.dev'}"</span>
+  <span class="json-key">"email"</span>: <span class="json-string">"<a href={`mailto:${emailValue}`}>{emailValue}</a>"</span>,
+  <span class="json-key">"github"</span>: <span class="json-string">"<a href={toHref(githubValue)} target="_blank" rel="noopener noreferrer">{githubValue}</a>"</span>,
+  <span class="json-key">"linkedin"</span>: <span class="json-string">"<a href={toHref(linkedinValue)} target="_blank" rel="noopener noreferrer">{linkedinValue}</a>"</span>,
+  <span class="json-key">"website"</span>: <span class="json-string">"<a href={toHref(websiteValue)}>{websiteValue}</a>"</span>
 <span class="json-brace">&#125;</span></pre>
-  </div>
-
-  <Prompt command="uptime" />
-  <div class="output">
-    <div class="command-output">14:30  up {terminal.systemInfo?.uptime || '365 days'}, 12:45, 1 user, load averages: {terminal.systemInfo?.load || '0.52 0.48 0.51'}</div>
   </div>
 
   <Prompt command="uname -a" />

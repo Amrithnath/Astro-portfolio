@@ -76,7 +76,7 @@ export const LEVEL_PERCENT: Record<SkillItem['level'], number> = {
 export interface SkillMeter {
   name: string;
   level: SkillItem['level'];
-  /** Bar fill: years relative to the most-practised skill, else the level. */
+  /** Bar fill based on proficiency level. */
   percent: number;
   years?: number;
 }
@@ -86,14 +86,12 @@ export interface SkillGroup {
   meters: SkillMeter[];
 }
 
-const meterFor =
-  (maxYears: number) =>
-  ({ name, level, yearsOfExperience: years }: SkillItem): SkillMeter => ({
-    name,
-    level,
-    percent: years && maxYears ? Math.round((years / maxYears) * 100) : LEVEL_PERCENT[level],
-    ...(years ? { years } : {}),
-  });
+const meter = ({ name, level, yearsOfExperience: years }: SkillItem): SkillMeter => ({
+  name,
+  level,
+  percent: LEVEL_PERCENT[level],
+  ...(years ? { years } : {}),
+});
 const key = (value: string) => value.toLowerCase().replace(/[^a-z0-9+#]/g, '');
 
 export function skillMeters(
@@ -102,7 +100,6 @@ export function skillMeters(
 ): SkillGroup[] {
   const ordered = [...skills].sort((a, b) => a.priority - b.priority);
   const flat = ordered.flatMap(group => group.skills);
-  const meter = meterFor(Math.max(0, ...flat.map(skill => skill.yearsOfExperience ?? 0)));
   if (all) return ordered.map(group => ({ category: group.category, meters: group.skills.map(meter) }));
   const wanted = new Set(focus.map(key));
   const matches = flat.filter(skill => wanted.has(key(skill.name)));

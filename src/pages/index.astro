@@ -16,22 +16,25 @@ const projects = await getProjectPreviews();
 // Generate dynamic data from resume compendium
 const dynamicData = generateSeededLandingData();
 
-// Combine projects with dynamic project data
+// Combine projects with dynamic project data (deduplicated by title)
+const seenProjectTitles = new Set(projects.map(p => p.frontmatter.title.toLowerCase()));
 const allProjects = [
   ...projects,
-  ...dynamicData.projects.map(project => ({
-    frontmatter: {
-      title: project.name,
-      description: project.description,
-      tags: project.technologies,
-      demo: project.demo,
-      github: project.github,
-      type: project.type,
-      status: project.status
-    },
-    url: project.url || project.github || '/projects/',
-    title: project.name
-  }))
+  ...dynamicData.projects
+    .filter(project => !seenProjectTitles.has(project.name.toLowerCase()))
+    .map(project => ({
+      frontmatter: {
+        title: project.name,
+        description: project.description,
+        tags: project.technologies,
+        demo: project.demo,
+        github: project.github,
+        type: project.type,
+        status: project.status
+      },
+      url: project.url || project.github || '/projects/',
+      title: project.name
+    }))
 ];
 
 // Portfolio data with dynamic content
@@ -55,8 +58,7 @@ const portfolioData = {
 <html lang="en" data-theme={defaultTheme}>
 	<head>
     <BaseHead
-      title={`${profile.contact.name} - ${profile.contact.title}`}
-      description={profile.summary}
+      title={`${profile.contact.name} — Senior Engineer (Go & Platform)`}
     />
 	</head>
     <body>
@@ -68,7 +70,7 @@ const portfolioData = {
           panes={{
             name: 'portfolio - Amrithnath Vijayakumar',
             synopsis: 'portfolio.sh [about | projects | resume | blog]',
-            seeAlso: [{ href: '/about', label: 'about(1)' }, { href: '/projects', label: 'projects(1)' }, { href: '/resume', label: 'resume(1)' }, { href: '/blog/', label: 'blog(1)' }],
+            seeAlso: [{ href: '/about/', label: 'about(1)' }, { href: '/projects/', label: 'projects(1)' }, { href: '/resume/', label: 'resume(1)' }, { href: '/blog/', label: 'blog(1)' }],
           }}
         >
           <h1 class="visually-hidden">Amrithnath Vijayakumar</h1>

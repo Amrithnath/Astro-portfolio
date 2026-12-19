@@ -307,6 +307,25 @@ export const resumeCompendium: ResumeCompendium = {
       teamSize: 1
     },
     {
+      id: "proj8",
+      name: "Mesh-Map (Bluetooth Mesh App)",
+      description: "Local-first, post-quantum encrypted proximity radar and offline multi-hop Bluetooth LE mesh chat (invite-only private beta)",
+      longDescription: "Built a local-first proximity radar and offline multi-hop BLE mesh chat using a shared Rust PQC core (ML-KEM-768 + X25519, ML-DSA-65 + Ed25519, ChaCha20-Poly1305) compiled to WASM and Android JNI, paired with a Kotlin/Jetpack Compose Android app and an offline-first React PWA with an opt-in RAM-only Cloudflare Durable Object relay.",
+      technologies: ["Rust", "WebAssembly", "Kotlin", "Jetpack Compose", "Bluetooth LE", "TypeScript", "React", "Cloudflare Workers", "Durable Objects"],
+      role: "Creator & Systems Engineer",
+      startDate: "2026-02",
+      url: "https://mesh-map.y4glory.com",
+      github: "https://github.com/Amrithnath/Bluetooth-mesh-app",
+      type: "personal",
+      status: "in-progress",
+      highlights: [
+        "Shared Rust PQC core with ML-KEM-768 + X25519, ML-DSA-65 + Ed25519, ChaCha20-Poly1305, and 15-minute rotating BLE privacy tags",
+        "Native Android app (Kotlin + Jetpack Compose) with BLE 5.0 Coded PHY Long Range and GATT store-and-forward sync",
+        "Offline-first React + pqc-wasm PWA with zero-knowledge #join= QR group join and opt-in RAM-only Durable Object bridge"
+      ],
+      teamSize: 1
+    },
+    {
       id: "proj1",
       name: "Personal Website",
       description: "Fast and optimized personal portfolio website built with Astro framework",
@@ -370,22 +389,22 @@ export const resumeCompendium: ResumeCompendium = {
     },
     {
       id: "proj4",
-      name: "Serverless URL Shortener",
-      description: "Production-grade serverless URL shortening service",
-      longDescription: "Created a scalable serverless web application using AWS services for URL shortening, currently used in production at Tydy.",
-      technologies: ["AWS Lambda", "DynamoDB", "API Gateway", "REST APIs"],
+      name: "TynyLinks (Serverless URL Shortener)",
+      description: "Production-grade serverless URL shortening service built at Tydy",
+      longDescription: "Created a scalable serverless URL shortener on AWS Lambda, API Gateway, and DynamoDB with collision-checked slug generation, profanity filtering, and click access logging, deployed in production at Tydy.",
+      technologies: ["Node.js", "AWS Lambda", "DynamoDB", "API Gateway", "REST APIs"],
       role: "Full-Stack Developer",
       startDate: "2019-10",
-      endDate: "2019-10",
+      endDate: "2020-02",
       type: "professional",
       status: "completed",
       highlights: [
-        "Serverless architecture for cost efficiency",
-        "REST API endpoints for public access",
-        "Production deployment at Tydy",
-        "Scalable and reliable URL shortening"
+        "Serverless AWS Lambda + API Gateway + DynamoDB architecture",
+        "Dual-mode moniker/shortid slug generator with collision and profanity guards",
+        "Click access logging and UUID v4 API token validation",
+        "Built and deployed in production at Tydy"
       ],
-      teamSize: 1
+      teamSize: 2
     },
     {
       id: "proj5",

@@ -7,7 +7,7 @@ pubDate: 2026-02-27 00:00:00
 updatedDate: 2026-12-19 00:00:00
 img: /images/projects/mesh-map.webp
 description: |
-  A local-first, post-quantum encrypted proximity radar and offline multi-hop Bluetooth LE mesh chat system for finding friends in crowded venues (currently in invite-only private beta).
+  Local-first, post-quantum encrypted proximity radar and offline multi-hop Bluetooth LE mesh chat for crowded venues (invite-only private beta).
 tech:
   - Rust
   - WebAssembly
