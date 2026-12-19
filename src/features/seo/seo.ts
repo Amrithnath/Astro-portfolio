@@ -42,8 +42,8 @@ export function isIndexablePath(pathname: string): boolean {
 const projectTechnologies = [...new Set(profile.projects.flatMap(project => project.technologies))];
 
 export const pageDescriptions: Record<string, string> = {
-  '/': profile.summary,
-  '/about': `About ${profile.contact.name}: ${profile.summary}`,
+  '/': 'Senior Engineer at IBM (HashiCorp HCP Core Platform). Building cloud infrastructure in Go, AWS, Terraform, and privacy-first developer tools.',
+  '/about': `About ${profile.contact.name} — Senior Engineer on HashiCorp HCP Core Platform at IBM. Background in Go, AWS, Terraform, and distributed systems.`,
   '/resume': `${profile.contact.name}'s experience, education, and skills. Read the resume or generate a customized download.`,
   '/projects': `Explore ${profile.contact.name}'s projects in ${projectTechnologies.slice(0, 8).join(', ')}.`,
   '/contact': `Contact ${profile.contact.name}, ${profile.contact.title}, by email or professional profile.`,

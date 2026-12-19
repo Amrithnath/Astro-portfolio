@@ -8,7 +8,7 @@ pubDate: 2026-12-03 00:00:00
 updatedDate: 2026-12-19 00:00:00
 img: /images/projects/splithelper.webp
 description: |
-  A zero-knowledge, offline-first expense splitting, settlement, and personal budgeting PWA backed by post-quantum hybrid encryption and a minimal Cloudflare Worker relay.
+  Zero-knowledge, offline-first expense splitting and budgeting PWA using post-quantum hybrid encryption and a minimal Cloudflare Worker relay.
 tech:
   - TypeScript
   - React

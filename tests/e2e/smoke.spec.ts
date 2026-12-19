@@ -372,7 +372,7 @@ for (const choice of ['dark', 'light'] as const) {
     await expect(page.locator('html')).toHaveAttribute('data-theme', id);
     await expect(switcher.getByRole('button', { name: choice, exact: true }))
       .toHaveAttribute('aria-pressed', 'true');
-    await page.locator('.terminal-tabs a[href="/about"]').click();
+    await page.locator('.terminal-tabs a[href="/about/"]').click();
     await expect(page).toHaveURL(/\/about\/?$/);
     await expect(page.locator('html')).toHaveAttribute('data-theme', id);
     await expect(switcher).toHaveCount(1);
@@ -395,7 +395,7 @@ test('light theme never flashes the default theme during home to about navigatio
   });
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await page.locator('.terminal-tabs a[href="/about"]').click();
+  await page.locator('.terminal-tabs a[href="/about/"]').click();
   await expect(page).toHaveURL(/\/about\/?$/);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect.poll(() => page.evaluate(() => (window as unknown as { __seen: string[] }).__seen))
@@ -428,7 +428,7 @@ test('auto follows live system changes and the switcher is keyboard-accessible o
   expect(bounds).not.toBeNull();
   expect(bounds!.x).toBeGreaterThanOrEqual(0);
   expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(320);
-  await page.locator('.terminal-tabs a[href="/about"]').click();
+  await page.locator('.terminal-tabs a[href="/about/"]').click();
   await expect(auto).toHaveAttribute('aria-pressed', 'true');
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'terminal');

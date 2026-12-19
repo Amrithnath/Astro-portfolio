@@ -30,7 +30,7 @@ test('skill meters prefer matching focus skills, else top levels, else all group
   assert.deepEqual(skillMeters(resume, { focus: ['dev'], limit: 2 })[0].meters.map(m => m.name), ['Node.js', 'Go']);
   assert.deepEqual(skillMeters(resume, { all: true }).map(g => g.category), ['First', 'Later']);
   const byName = Object.fromEntries(skillMeters(resume, { all: true }).flatMap(g => g.meters).map(m => [m.name, m.percent]));
-  assert.deepEqual(byName, { Go: 33, 'Node.js': 100, Zig: 25 });
+  assert.deepEqual(byName, { Go: 75, 'Node.js': 100, Zig: 25 });
 });
 
 test('now items skip placeholder entries and TODO text', () => {

@@ -7,7 +7,7 @@ test('CSP allows deferred terminal, theme changes and page navigation', async ({
   await page.getByRole('button', { name: 'light', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await page.evaluate(() => { (window as unknown as { __cspDocument: boolean }).__cspDocument = true; });
-  await page.locator('.terminal-tabs a[href="/resume"]').click();
+  await page.locator('.terminal-tabs a[href="/resume/"]').click();
   await expect(page.locator('#terminal-input')).toBeVisible();
   // Tabs are full document loads (no ClientRouter), so the marker must be gone.
   expect(await page.evaluate(() => (window as unknown as { __cspDocument?: boolean }).__cspDocument)).toBeUndefined();

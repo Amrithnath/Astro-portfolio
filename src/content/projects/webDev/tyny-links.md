@@ -4,7 +4,7 @@ client: Tydy
 pubDate: 2020-02-07 00:00:00
 updatedDate: 2026-12-19 00:00:00
 description: |
-  A serverless custom URL shortener built at Tydy on AWS Lambda, API Gateway, and DynamoDB with collision-checked slug generation, profanity filtering, and click access logging.
+  Serverless URL shortener built at Tydy on AWS Lambda, API Gateway, and DynamoDB with collision-checked slugs, profanity filtering, and logs.
 tech:
   - Node.js
   - AWS Lambda
